@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My S3 Photo Gallery</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Photo Gallery</h1>
+    <p>Hosted on Amazon S3 Static Website Hosting</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Upload Your Photo</h2>
+      <input type="file" id="photoInput" accept="image/*" />
+      <button id="uploadBtn">Upload Photo</button>
+      <p id="uploadStatus"></p>
+    </section>
+
+    <div id="gallery" class="gallery-grid"></div>
+  </main>
+
+  <div id="lightbox" class="lightbox hidden" aria-hidden="true">
+    <button id="closeBtn" class="lightbox-btn close" aria-label="Close">&times;</button>
+    <button id="prevBtn" class="lightbox-btn prev" aria-label="Previous">&#10094;</button>
+    <figure class="lightbox-content">
+      <img id="lightboxImg" src="" alt="" />
+      <figcaption id="lightboxCaption"></figcaption>
+    </figure>
+    <button id="nextBtn" class="lightbox-btn next" aria-label="Next">&#10095;</button>
+  </div>
+
+  <script src="script (1).js?v=5"></script>
+
+  <script>
+    const API_URL =
+      "https://3uakv0oxu8.execute-api.ap-south-1.amazonaws.com/upload-url";
+
+    document.getElementById("uploadBtn").addEventListener("click", async () => {
+      const file = document.getElementById("photoInput").files[0];
+      const status = document.getElementById("uploadStatus");
+
+      if (!file) {
+        status.textContent = "Please select a photo first.";
+        return;
+      }
+
+      try {
+        status.textContent = "Preparing upload...";
+
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileName: file.name,
+            contentType: file.type
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error("Could not get upload link. Status: " + response.status);
+        }
+
+        const data = await response.json();
+
+        const uploadResponse = await fetch(data.uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": file.type },
+          body: file
+        });
+
+        if (!uploadResponse.ok) {
+          throw new Error("Photo upload failed. Status: " + uploadResponse.status);
+        }
+
+        status.textContent = "Photo uploaded successfully!";
+       document.getElementById("gallery").innerHTML = "";
+       loadGallery();
+
+      } catch (error) {
+        status.textContent = "Upload error: " + error.message;
+      }
+    });
+  </script>
+</body>
+</html>
